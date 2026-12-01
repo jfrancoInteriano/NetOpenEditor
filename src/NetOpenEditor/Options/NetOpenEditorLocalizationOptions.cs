@@ -6,6 +6,7 @@ public sealed class NetOpenEditorLocalizationOptions
     private static readonly Dictionary<string, string> English = new(StringComparer.Ordinal)
     {
         ["remove"] = "Remove line",
+        ["duplicate"] = "Duplicate line",
         ["lookup.searching"] = "Searching...",
         ["lookup.empty"] = "No results",
         ["totals"] = "Totals",
@@ -24,6 +25,7 @@ public sealed class NetOpenEditorLocalizationOptions
     private static readonly Dictionary<string, string> Spanish = new(StringComparer.Ordinal)
     {
         ["remove"] = "Eliminar línea",
+        ["duplicate"] = "Clonar línea",
         ["lookup.searching"] = "Buscando...",
         ["lookup.empty"] = "Sin resultados",
         ["totals"] = "Totales",

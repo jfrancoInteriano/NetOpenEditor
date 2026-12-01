@@ -115,4 +115,68 @@ public sealed class ReadOnlyAndSeedingTests
         Assert.Contains("\"allowDelete\":false", html, StringComparison.Ordinal);
         Assert.False(options.AllowDelete);
     }
+
+    [Fact]
+    public void AllowDuplicate_True_RendersTheCloneButton_AndReachesTheConfig()
+    {
+        var options = new EditorOptionsBuilder<TestLine>("cloning")
+            .Column(l => l.Description)
+            .AllowDuplicate()
+            .Build();
+
+        var html = Render(options);
+
+        Assert.True(options.AllowDuplicate);
+        Assert.Contains("\"allowDuplicate\":true", html, StringComparison.Ordinal);
+        Assert.Contains("class=\"noe-btn-duplicate\"", html, StringComparison.Ordinal);
+        Assert.Contains("x-show=\"canDuplicate(row)\"", html, StringComparison.Ordinal);
+        Assert.Contains("@click=\"duplicateRow(i, firstEditableField())\"", html, StringComparison.Ordinal);
+        // "Al lado de eliminar": the clone button comes right before the remove button.
+        Assert.True(html.IndexOf("noe-btn-duplicate", StringComparison.Ordinal) < html.IndexOf("noe-btn-remove", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AllowDuplicate_Default_RendersNoCloneButton()
+    {
+        var options = new EditorOptionsBuilder<TestLine>("plain")
+            .Column(l => l.Description)
+            .Build();
+
+        var html = Render(options);
+
+        Assert.False(options.AllowDuplicate);
+        Assert.Contains("\"allowDuplicate\":false", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("noe-btn-duplicate", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_Select_Cell_Takes_A_Pasted_Block()
+    {
+        // A block copied from Excel may start on a select column (the statement type): the cell must hand the paste to
+        // the editor like the text, number and date cells do, or the browser drops it.
+        var options = new EditorOptionsBuilder<TestLine>("typed")
+            .Column(l => l.Description, c => c.Select([new SelectOption("a", "A"), new SelectOption("b", "B")]))
+            .Build();
+
+        var html = Render(options);
+
+        Assert.Contains("<select class=\"noe-input\" data-noe-field=\"Description\"", html, StringComparison.Ordinal);
+        var select = html[html.IndexOf("<select", StringComparison.Ordinal)..html.IndexOf("</select>", StringComparison.Ordinal)];
+        Assert.Contains("@paste=\"onPaste($event, i, 'Description')\"", select, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_Select_Column_Sends_Its_Options_To_The_Client()
+    {
+        // The paste maps a pasted label or value onto an option (pasteValue, kind 'select'): without the options in the
+        // config it kept the raw text, which no option of the select shows and the form posts empty.
+        var options = new EditorOptionsBuilder<TestLine>("typed")
+            .Column(l => l.Description, c => c.Select([new SelectOption("card_settlement", "Liquidación tarjeta"), new SelectOption("charge", "Cargo")]))
+            .Build();
+
+        var html = Render(options);
+
+        Assert.Contains("\"options\":[{\"value\":\"card_settlement\",\"label\":\"Liquidaci\\u00F3n tarjeta\"},{\"value\":\"charge\",\"label\":\"Cargo\"}]",
+            html, StringComparison.Ordinal);
+    }
 }

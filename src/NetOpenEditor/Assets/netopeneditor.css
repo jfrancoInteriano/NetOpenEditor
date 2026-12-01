@@ -74,6 +74,8 @@
 
 .noe-btn-remove { border: 0; background: transparent; color: var(--noe-muted); cursor: pointer; padding: .25rem; border-radius: var(--noe-radius); line-height: 0; }
 .noe-btn-remove:hover { color: var(--noe-error); }
+.noe-btn-duplicate { border: 0; background: transparent; color: var(--noe-muted); cursor: pointer; padding: .25rem; border-radius: var(--noe-radius); line-height: 0; }
+.noe-btn-duplicate:hover { color: var(--noe-focus); }
 
 .noe-tfoot .noe-td { background: var(--noe-head-bg); font-weight: 600; border-top: 2px solid var(--noe-focus); }
 /* The label paints across the cells to its right instead of spanning them: a colspan could not

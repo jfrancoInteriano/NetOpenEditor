@@ -14,4 +14,7 @@ public sealed class EditorOptions<TLine>
 
     /// <summary>False removes the per-row delete button. The <c>canRemove</c> hook still decides row by row.</summary>
     public bool AllowDelete { get; init; } = true;
+
+    /// <summary>True adds a per-row clone button next to the delete button (the same copy as Ctrl+D). Default false.</summary>
+    public bool AllowDuplicate { get; init; }
 }

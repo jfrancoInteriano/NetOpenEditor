@@ -12,6 +12,7 @@
 
   const FALLBACK = {
     remove: 'Remove line',
+    duplicate: 'Duplicate line',
     'lookup.searching': 'Searching...',
     'lookup.empty': 'No results',
     totals: 'Totals',
@@ -143,6 +144,7 @@
       adornVersion: 0,   // bumped by refresh(): lets labels follow state outside the editor
       computing: false,  // guards compute() against a hook that calls back into the editor
       allowDelete: true,
+      allowDuplicate: false,
       focusSnapshot: null,
       lookup: { open: false, rowKey: null, field: null, items: [], active: -1, loading: false, style: '', mode: 'lookup' },
 
@@ -157,6 +159,8 @@
         this.allowAdd = this.config.allowAdd !== false;
         // Same shape as allowAdd: missing in configs from older packages means "still allowed".
         this.allowDelete = this.config.allowDelete !== false;
+        // Opt-in: missing in configs from older packages means no clone button (Ctrl+D still works).
+        this.allowDuplicate = this.config.allowDuplicate === true;
 
         const rows = readJson(this.$root, 'data-noe-rows') || [];
         const errors = readJson(this.$root, 'data-noe-errors') || {};
@@ -248,6 +252,8 @@
         const answer = this.hook('canRemove', [row, this], row);
         return answer === undefined ? true : !!answer;
       },
+      /** The clone button: same guard as duplicateRow (Ctrl+D), plus the editor's opt-in. */
+      canDuplicate(row) { return this.allowDuplicate && this.allowAdd && !!row && !row.__phantom && !this.locked(row); },
       hasErrors(row) { return !!row && Object.keys(row.__errors || {}).length > 0; },
       cellError(row, field) { const e = row && row.__errors ? row.__errors[field] : null; return e && e.length ? e.join(' ') : ''; },
       rowError(row) { return this.cellError(row, '__row'); },
@@ -727,8 +733,13 @@
        */
       onPaste(e, i, field) {
         const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
-        // A single cell keeps the browser's own paste: pasting one amount must feel normal.
-        if (!text || (text.indexOf('\t') < 0 && text.indexOf('\n') < 0)) return;
+        if (!text) return;
+        // A single cell keeps the browser's own paste, except into a number cell: the browser keeps "15,725.29" as
+        // typed and the number sanitizer reads that comma as the decimal point. The paste parser knows thousands.
+        const single = text.indexOf('\t') < 0 && text.indexOf('\n') < 0;
+        const target = this.colFor(field);
+        if (single && !(target && (target.kind === 'decimal' || target.kind === 'integer'))) return;
+        if (single && this.locked(this.rows[i])) return;
         e.preventDefault();
         // The paste may start on a lookup cell whose picker is open (or still fetching): the rows
         // are about to move, so a panel left behind would float over stale coordinates.

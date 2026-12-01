@@ -24,6 +24,7 @@ public static class EditorConfigJsonWriter
         writer.WriteNumber("minRows", options.MinRows);
         writer.WriteBoolean("allowAdd", options.AllowAdd);
         writer.WriteBoolean("allowDelete", options.AllowDelete);
+        writer.WriteBoolean("allowDuplicate", options.AllowDuplicate);
 
         writer.WritePropertyName("locale");
         writer.WriteStartObject();
@@ -51,6 +52,22 @@ public static class EditorConfigJsonWriter
             writer.WriteString("align", column.Align switch { CellAlign.End => "end", CellAlign.Center => "center", _ => "start" });
             if (column.WidthCss is null) writer.WriteNull("width"); else writer.WriteString("width", column.WidthCss);
             if (column.Placeholder is null) writer.WriteNull("placeholder"); else writer.WriteString("placeholder", column.Placeholder);
+
+            // The client maps a pasted label or value onto an option; without them the raw text stays in the row.
+            if (kind == EditorKind.Select)
+            {
+                var selectOptions = column.OptionsFactory is { } factory && context.Services is { } services ? factory(services) : column.Options;
+                writer.WritePropertyName("options");
+                writer.WriteStartArray();
+                foreach (var option in selectOptions)
+                {
+                    writer.WriteStartObject();
+                    writer.WriteString("value", option.Value);
+                    writer.WriteString("label", option.Label);
+                    writer.WriteEndObject();
+                }
+                writer.WriteEndArray();
+            }
 
             if (column.Lookup is { } lookup)
             {

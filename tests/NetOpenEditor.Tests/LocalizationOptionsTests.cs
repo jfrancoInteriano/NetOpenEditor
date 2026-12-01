@@ -9,8 +9,9 @@ public sealed class LocalizationOptionsTests
     {
         var loc = new NetOpenEditorLocalizationOptions();
         Assert.Equal("Remove line", loc.Effective["remove"]);
+        Assert.Equal("Duplicate line", loc.Effective["duplicate"]);
         Assert.Equal("{n} lines", loc.Effective["rows.many"]);
-        Assert.Equal(14, loc.Effective.Count);
+        Assert.Equal(15, loc.Effective.Count);
     }
 
     [Fact]
@@ -18,6 +19,7 @@ public sealed class LocalizationOptionsTests
     {
         var loc = new NetOpenEditorLocalizationOptions().UseCulture("es");
         Assert.Equal("Eliminar línea", loc.Effective["remove"]);
+        Assert.Equal("Clonar línea", loc.Effective["duplicate"]);
         Assert.Equal("Sin resultados", loc.Effective["lookup.empty"]);
         Assert.Equal("Se requiere al menos {n} línea(s)", loc.Effective["minRows"]);
     }

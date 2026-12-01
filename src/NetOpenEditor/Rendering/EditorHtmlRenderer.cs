@@ -19,6 +19,12 @@ public sealed class EditorHtmlRenderer<TLine>
         "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 20 20\" fill=\"currentColor\" width=\"14\" height=\"14\" aria-hidden=\"true\">" +
         "<path fill-rule=\"evenodd\" d=\"M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z\" clip-rule=\"evenodd\"/></svg>";
 
+    /// <summary>Two stacked sheets (Heroicons "document-duplicate", 20 px solid).</summary>
+    private const string CopySvg =
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 20 20\" fill=\"currentColor\" width=\"14\" height=\"14\" aria-hidden=\"true\">" +
+        "<path d=\"M7 3.5A1.5 1.5 0 0 1 8.5 2h3.879a1.5 1.5 0 0 1 1.06.44l3.122 3.12A1.5 1.5 0 0 1 17 6.622V12.5a1.5 1.5 0 0 1-1.5 1.5h-1v-3.379a3 3 0 0 0-.879-2.121L10.5 5.379A3 3 0 0 0 8.379 4.5H7v-1Z\"/>" +
+        "<path d=\"M4.5 6A1.5 1.5 0 0 0 3 7.5v9A1.5 1.5 0 0 0 4.5 18h7a1.5 1.5 0 0 0 1.5-1.5v-5.879a1.5 1.5 0 0 0-.44-1.06L9.44 6.439A1.5 1.5 0 0 0 8.378 6H4.5Z\"/></svg>";
+
     private const string LookupPanel =
         """<div class="noe-lookup-panel" x-show="lookup.open" x-cloak :style="lookup.style" @mousedown.prevent>""" +
         """<div class="noe-lookup-status" x-show="lookup.loading" x-text="t('lookup.searching')"></div>""" +
@@ -82,6 +88,8 @@ public sealed class EditorHtmlRenderer<TLine>
         for (var k = 0; k < visible.Count; k++) AppendCell(sb, visible[k], k + 2, id, SelectOptionsFor(visible[k], context));
 
         sb.Append("""<td class="noe-td noe-td-actions" role="gridcell"><span class="noe-row-error" x-show="rowError(row)" :title="rowError(row)">!</span>""");
+        if (_options.AllowDuplicate)
+            sb.Append("""<button type="button" class="noe-btn-duplicate" x-show="canDuplicate(row)" @click="duplicateRow(i, firstEditableField())" :title="t('duplicate')" :aria-label="t('duplicate')">""").Append(CopySvg).Append("</button>");
         sb.Append("""<button type="button" class="noe-btn-remove" x-show="canRemove(row)" @click="removeRow(i)" :title="t('remove')" :aria-label="t('remove')">""").Append(TrashSvg).Append("</button>");
         foreach (var column in hidden)
         {
@@ -165,7 +173,7 @@ public sealed class EditorHtmlRenderer<TLine>
 
             case EditorKind.Select:
                 var emptyOption = column.Placeholder is null ? string.Empty : Html.Encode(column.Placeholder);
-                sb.Append($"<select class=\"noe-input\" data-noe-field=\"{f}\"{required} {name} x-model=\"row['{f}']\" {title} {invalidClass} {ariaInvalid} {describedBy}{ariaRequired} :style=\"locked(row) ? 'pointer-events:none' : ''\" {onFocus} @change=\"onChange(i, '{f}')\" {onKey}><option value=\"\">{emptyOption}</option>");
+                sb.Append($"<select class=\"noe-input\" data-noe-field=\"{f}\"{required} {name} x-model=\"row['{f}']\" {title} {invalidClass} {ariaInvalid} {describedBy}{ariaRequired} :style=\"locked(row) ? 'pointer-events:none' : ''\" {onFocus} @change=\"onChange(i, '{f}')\" {onKey} {onPaste}><option value=\"\">{emptyOption}</option>");
                 foreach (var option in selectOptions)
                 {
                     sb.Append("<option value=\"").Append(Html.Encode(option.Value)).Append("\">").Append(Html.Encode(option.Label)).Append("</option>");

@@ -115,6 +115,7 @@ El controller recibe `List<JournalLine> Lines` bindeada por índice, exactamente
 | `.Text()` `.Integer()` `.Decimal(n)` `.Date()` `.Toggle()` `.Hidden()` `.Select(options)` | Editor explícito |
 | `.ReadOnly()` | Muestra sin dejar escribir; una columna numérica sigue siendo numérica |
 | `.AllowAdd(false)` `.AllowDelete(false)` | Quitan agregar y borrar filas (nivel editor) |
+| `.AllowDuplicate()` | Botón «Clonar línea» por fila, junto al de borrar (misma copia que `Ctrl+D`; apagado por defecto) |
 | `.Lookup(url, lk => lk.ValueField().LabelField().Display().Label().Companion().MinLength().Debounce())` | Lookup remoto `GET url?term=` → JSON array |
 | `.Computed("Field", "Header", c => c.Decimal(2).Total())` | Columna calculada en cliente (hook `compute`), nunca se postea |
 | `.MinRows(n)` | Mínimo de filas al enviar |

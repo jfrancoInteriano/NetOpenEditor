@@ -11,6 +11,7 @@ public sealed partial class EditorOptionsBuilder<TLine>
     private int _minRows;
     private bool _allowAdd = true;
     private bool _allowDelete = true;
+    private bool _allowDuplicate;
 
     public EditorOptionsBuilder(string id)
     {
@@ -80,6 +81,18 @@ public sealed partial class EditorOptionsBuilder<TLine>
         return this;
     }
 
+    /// <summary>
+    /// Whether each row carries a clone button, right before the delete button. Default
+    /// <see langword="false"/>, so existing editors look the same. The button makes the same copy as
+    /// Ctrl+D (which works either way), inserted below the row. It is not shown on the trailing empty
+    /// row or on a locked row, nor when <see cref="AllowAdd"/> is off.
+    /// </summary>
+    public EditorOptionsBuilder<TLine> AllowDuplicate(bool allowDuplicate = true)
+    {
+        _allowDuplicate = allowDuplicate;
+        return this;
+    }
+
     /// <summary>Minimum number of rows the form accepts; below it, saving reports <c>minRows</c>.</summary>
     public EditorOptionsBuilder<TLine> MinRows(int minRows)
     {
@@ -117,7 +130,7 @@ public sealed partial class EditorOptionsBuilder<TLine>
             throw new EditorConfigurationException($"Editor '{_id}' needs at least one column.");
         }
 
-        return new EditorOptions<TLine> { Id = _id, Columns = built, MinRows = _minRows, AllowAdd = _allowAdd, AllowDelete = _allowDelete };
+        return new EditorOptions<TLine> { Id = _id, Columns = built, MinRows = _minRows, AllowAdd = _allowAdd, AllowDelete = _allowDelete, AllowDuplicate = _allowDuplicate };
     }
 
     [GeneratedRegex("^[A-Za-z][A-Za-z0-9_-]{0,63}$")]

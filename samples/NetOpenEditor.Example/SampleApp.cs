@@ -37,6 +37,7 @@ public static class SampleApp
                 .Column(l => l.Description, c => c.Header("Descripción").Placeholder("Detalle de línea..."))
                 .Column(l => l.DebitAmount, c => c.Header("Débito").Decimal(2).Total().Width("9rem"))
                 .Column(l => l.CreditAmount, c => c.Header("Crédito").Decimal(2).Total().Width("9rem"))
+                .AllowDuplicate()
                 .MinRows(1))
             .AddEditor<QuoteLine>("quote-lines", e => e
                 .Column(l => l.ProductId, c => c.Header("Producto").Required().Width("24rem").Placeholder("Buscar producto...")

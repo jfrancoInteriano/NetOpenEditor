@@ -11,7 +11,8 @@ header form posts `Lines[i].Field` exactly as hand-written inputs would: **zero 
 
 - Permanent empty row at the end (spreadsheet style); no "Add" button.
 - Editors: text, integer, decimal, date, select, keyboard-driven remote lookup, toggle, read-only, computed, hidden.
-- Keyboard: Tab, Enter (next row), Up/Down, Escape (revert), Ctrl+Delete (remove row).
+- Keyboard: Tab, Enter (next row), Up/Down, Escape (revert), Ctrl+D (duplicate row), Ctrl+Delete (remove row).
+- Optional per-row clone button next to the delete button: `.AllowDuplicate()` (off by default).
 - Paste multi-cell ranges from Excel; lookup columns resolve pasted values.
 - `ModelState` errors per cell and per row; round-trip after a failed POST.
 - Per-view hooks for domain rules, footer totals, DOM events for side panels.
