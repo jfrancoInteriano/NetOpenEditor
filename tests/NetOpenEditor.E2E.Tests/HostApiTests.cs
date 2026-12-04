@@ -31,6 +31,36 @@ public sealed class HostApiTests(SampleServerFixture server)
     }
 
     [Fact]
+    public async Task TheEditorAHookReceived_KeepsWorking_AfterTheLineThatFiredTheHookIsGone()
+    {
+        var page = await server.NewPageAsync("/journal/edit");
+        var errors = CollectErrors(page);
+        await page.EvaluateAsync("() => NetOpenEditor.configure('journal-lines', { onCellChange(row, field, editor) { window.__editor = editor; } })");
+
+        // The hook runs from line 2's input; a reply the hook was waiting for may arrive after
+        // that line was deleted.
+        await page.Locator(Cell(1, "Description")).FillAsync("se va");
+        await page.EvaluateAsync("() => NetOpenEditor.get('journal-lines').removeRow(1)");
+        await Assertions.Expect(page.Locator("[data-noe-row]")).ToHaveCountAsync(2);
+
+        var outcome = await page.EvaluateAsync<string>("""
+            () => {
+                try {
+                    const ed = window.__editor;
+                    ed.set(ed.realRows()[0], 'Description', 'sigue');
+                    ed.focusCell(0, 'Description');
+                    return 'ok';
+                } catch (e) { return String(e); }
+            }
+            """);
+
+        Assert.Equal("ok", outcome);
+        Assert.Empty(errors);
+        Assert.Equal("sigue", await page.Locator(Cell(0, "Description")).InputValueAsync());
+        await Assertions.Expect(page.Locator(Cell(0, "Description"))).ToBeFocusedAsync();
+    }
+
+    [Fact]
     public async Task Set_StaysQuiet_AndSetWithNotify_RunsOnCellChange()
     {
         var page = await server.NewPageAsync("/journal/edit");

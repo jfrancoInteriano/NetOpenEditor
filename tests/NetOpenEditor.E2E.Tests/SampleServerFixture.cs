@@ -63,6 +63,24 @@ public sealed class SampleServerFixture : IAsyncLifetime
         return JsonDocument.Parse(await page.Locator("#bound-json").InnerTextAsync());
     }
 
+    /// <summary>
+    /// Collects what the page reports as broken from here on: console.error lines and uncaught
+    /// exceptions. An error thrown inside a timer (Alpine's $nextTick) only reaches PageError.
+    /// </summary>
+    public static List<string> CollectErrors(IPage page)
+    {
+        var errors = new List<string>();
+        page.Console += (_, message) => { if (message.Type == "error") errors.Add(message.Text); };
+        page.PageError += (_, error) => errors.Add(error);
+        return errors;
+    }
+
+    /// <summary>
+    /// Alpine runs $nextTick callbacks from a timer queued while the triggering event was handled:
+    /// a timer queued now fires after it, so whatever those callbacks do (or throw) has happened.
+    /// </summary>
+    public static Task AfterNextTickAsync(IPage page) => page.EvaluateAsync("() => new Promise(r => setTimeout(r))");
+
     public static Task<string> ActiveCellAsync(IPage page) =>
         page.EvaluateAsync<string>("() => { const el = document.activeElement; const tr = el && el.closest('tr'); return (tr ? tr.getAttribute('data-noe-row') : '-') + ':' + (el ? el.getAttribute('data-noe-field') : '-'); }");
 }

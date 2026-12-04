@@ -6,7 +6,7 @@
 
   const HOOKS = Object.create(null);      // editor id → hooks (from NetOpenEditor.configure)
   const INSTANCES = Object.create(null);  // editor id → live component
-  const TRANSIENT = Object.create(null);  // editor id → non-reactive lookup state (timer, abort, DOM ref)
+  const TRANSIENT = Object.create(null);  // editor id → non-reactive state (root element, lookup timer, abort, DOM ref)
   let keySeq = 0;
   let alpineSeen = false;
 
@@ -84,7 +84,14 @@
   api.parseClipboard = parseClipboard;
   window.NetOpenEditor = api;
 
-  const transient = (id) => TRANSIENT[id] || (TRANSIENT[id] = { abort: null, timer: null, inputEl: null, seq: 0 });
+  const transient = (id) => TRANSIENT[id] || (TRANSIENT[id] = { root: null, abort: null, timer: null, inputEl: null, seq: 0 });
+  /**
+   * The editor's own element, taken once in init(). Not `this.$root`: Alpine resolves that from the
+   * element whose expression called the method (a line's trash button, a line's input), and once
+   * that line is deleted the element is detached and `$root` is undefined. Whatever ran after the
+   * DOM caught up (a $nextTick, a server reply, a hook holding `editor`) then threw.
+   */
+  const rootOf = (id) => transient(id).root;
 
   const readJson = (root, marker) => {
     const el = root.querySelector('script[' + marker + ']');
@@ -150,7 +157,9 @@
 
       // ----- lifecycle -------------------------------------------------------------------------
       init() {
-        this.config = readJson(this.$root, 'data-noe-config');
+        const root = this.$el;
+        transient(id).root = root;
+        this.config = readJson(root, 'data-noe-config');
         if (!this.config) throw new Error('[netopeneditor] editor "' + id + '" has no config JSON.');
         this.columns = this.config.columns || [];
         this.locale = this.config.locale || {};
@@ -162,8 +171,8 @@
         // Opt-in: missing in configs from older packages means no clone button (Ctrl+D still works).
         this.allowDuplicate = this.config.allowDuplicate === true;
 
-        const rows = readJson(this.$root, 'data-noe-rows') || [];
-        const errors = readJson(this.$root, 'data-noe-errors') || {};
+        const rows = readJson(root, 'data-noe-rows') || [];
+        const errors = readJson(root, 'data-noe-errors') || {};
         this.rows = rows.map((r) => this.hydrate(r, false));
         if (this.allowAdd) this.rows.push(this.hydrate({}, true));
         this.applyErrors(errors);
@@ -171,7 +180,7 @@
         this.recalc();
         INSTANCES[id] = this;
 
-        const form = this.$root.closest('form');
+        const form = root.closest('form');
         if (form) {
           form.addEventListener('submit', (e) => {
             if (!this.validate()) {
@@ -381,7 +390,7 @@
         this.$nextTick(() => this.focusCell(Math.min(i, this.rows.length - 1), this.firstEditableField()));
       },
       emit(name, detail) {
-        this.$root.dispatchEvent(new CustomEvent(name, {
+        rootOf(this.id).dispatchEvent(new CustomEvent(name, {
           bubbles: true,
           detail: Object.assign({ id: this.id, editor: this, rows: this.realRows(), totals: this.totals }, detail)
         }));
@@ -791,7 +800,7 @@
           // syncNumber deliberately never overwrites the focused cell, and the paste started in one:
           // push the pasted values into the numeric inputs of the rows we touched.
           for (const row of touched) {
-            const tr = this.$root.querySelector('[data-noe-row="' + this.rows.indexOf(row) + '"]');
+            const tr = rootOf(this.id).querySelector('[data-noe-row="' + this.rows.indexOf(row) + '"]');
             if (!tr) continue;
             for (const el of tr.querySelectorAll('input[data-noe-num]')) {
               const column = this.colFor(el.dataset.noeField);
@@ -842,7 +851,7 @@
       },
       focusCell(i, field) {
         if (i < 0 || field === null || field === undefined) return;
-        const el = this.$root.querySelector('[data-noe-row="' + i + '"] [data-noe-field="' + field + '"]');
+        const el = rootOf(this.id).querySelector('[data-noe-row="' + i + '"] [data-noe-field="' + field + '"]');
         if (!el) return;
         el.focus();
         if (el.tagName === 'INPUT' && el.type === 'text' && typeof el.select === 'function') el.select();
@@ -900,7 +909,7 @@
         return ok;
       },
       normalizeAll() {
-        this.$root.querySelectorAll('input[data-noe-num]').forEach((el) => {
+        rootOf(this.id).querySelectorAll('input[data-noe-num]').forEach((el) => {
           const d = parseInt(el.getAttribute('data-noe-decimals') || '2', 10);
           const n = toNumber(el.value);
           el.value = n === null ? (el.hasAttribute('data-noe-required') ? '' : (0).toFixed(d)) : n.toFixed(d);
@@ -1017,7 +1026,7 @@
           if (this.lookup.rowKey === row.__key && this.lookup.field === field) this.lookupClose();
           const idx = this.rows.findIndex((r) => r.__key === row.__key);
           if (idx < 0) return;
-          const input = this.$root.querySelector('[data-noe-row="' + idx + '"] [data-noe-field="' + field + '"]');
+          const input = rootOf(this.id).querySelector('[data-noe-row="' + idx + '"] [data-noe-field="' + field + '"]');
           if (!input || document.activeElement === input) return;
           const text = input.value.trim();
           if (text === '') {
@@ -1054,7 +1063,7 @@
       },
       lookupScrollActive() {
         this.$nextTick(() => {
-          const el = this.$root.querySelector('.noe-lookup-item.is-active');
+          const el = rootOf(this.id).querySelector('.noe-lookup-item.is-active');
           if (el) el.scrollIntoView({ block: 'nearest' });
         });
       },

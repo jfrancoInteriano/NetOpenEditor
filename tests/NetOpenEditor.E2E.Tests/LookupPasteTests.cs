@@ -97,6 +97,38 @@ public sealed class LookupPasteTests(SampleServerFixture server)
     }
 
     [Fact]
+    public async Task AResolutionThatArrivesAfterItsLineWasDeleted_StillReportsTheChange()
+    {
+        var page = await server.NewPageAsync("/journal/edit");
+        var errors = CollectErrors(page);
+        await page.EvaluateAsync("""
+            () => {
+                window.__resolved = 0;
+                document.addEventListener('noe:change', e => { if ('resolved' in e.detail) window.__resolved++; });
+                window.addEventListener('unhandledrejection', () => { window.__rejected = true; });
+            }
+            """);
+        // Hold the resolution request for the pasted code; let every other search through.
+        var held = new TaskCompletionSource<IRoute>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await page.RouteAsync("**/accounts/lookup*", route =>
+            route.Request.Url.Contains("term=1102", StringComparison.Ordinal) && held.TrySetResult(route)
+                ? Task.CompletedTask
+                : route.ContinueAsync());
+
+        // Two cells: a lone value pasted into a lookup cell is left to the browser's own paste.
+        await page.EvaluateAsync(PasteScript("[data-noe-row='1'] [data-noe-field='AccountId']", "'1102\\tCambio'"));
+        var pending = await held.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        // The user deletes the line the paste started in while the server is still answering.
+        await page.EvaluateAsync("() => NetOpenEditor.get('journal-lines').removeRow(1)");
+        await Assertions.Expect(page.Locator("[data-noe-row]")).ToHaveCountAsync(2);
+        await pending.ContinueAsync();
+
+        await page.WaitForFunctionAsync("() => window.__resolved > 0 || window.__rejected === true");
+        Assert.Empty(errors);
+        Assert.Equal(1, await page.EvaluateAsync<int>("() => window.__resolved"));
+    }
+
+    [Fact]
     public async Task RepeatedCodes_AreRequestedOnce()
     {
         var page = await server.NewPageAsync("/journal/edit");
